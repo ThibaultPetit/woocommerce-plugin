@@ -219,6 +219,15 @@ function sbp_gateway_init()
             )));
                         
         } else if ($body["isExpired"]) {
+            // A customer may have completed the order with another gateway while this invoice was pending.
+            if ( 'sbp' !== $order->get_payment_method() || ! $order->needs_payment() ) {
+                echo(wp_json_encode(array(
+                    'result'  => 'success',
+                    'details' => __( 'Order expiration ignored because payment is no longer pending.', 'sbp_payment_gateway' )
+                )));
+                return;
+            }
+
             $order->update_status("cancelled");
             $order->add_order_note(__('Payment expired.', 'sbp_payment_gateway'));
             $order->save();
